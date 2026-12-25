@@ -1,4 +1,7 @@
 "use client";
+import { usePathname, useRouter } from "next/navigation";
+import { chileDay } from "@/lib/pricing";
+import OfferBadge from "./offer-badge";
 import { Brand } from "@/components/brand";
 import { createContext, useContext, useEffect, useState, useRef } from "react";
 import Link from "next/link";
@@ -18,6 +21,7 @@ export type CartProduct = {
   title: string;
   slug: string;
   price: number;
+  offer?: import("@/lib/pricing").Offer | null;
   stock: number;
   image?: string;
 };
@@ -28,6 +32,7 @@ type CartValue = {
   add: (p: CartProduct, n?: number) => void;
   change: (id: string, n: number) => void;
   clear: () => void;
+  refreshPrices: () => void;
   open: () => void;
   close: () => void;
 };
@@ -59,12 +64,60 @@ function validCart(d: unknown): d is CartItem[] {
 }
 export function CartProvider({
   children,
+  showTaxi,
 }: {
   children: React.ReactNode;
+  showTaxi: boolean;
 }) {
   const [items, setItems] = useState<CartItem[]>([]),
     [ready, setReady] = useState(false),
     [opened, setOpened] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const productIds = JSON.stringify(items.map((item) => item.id));
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let day = chileDay();
+    const check = () => {
+      if (day !== chileDay()) {
+        day = chileDay();
+        router.refresh();
+        setRevision((n) => n + 1);
+      }
+    };
+    const timer = setInterval(check, 30000);
+    window.addEventListener("focus", check);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [router]);
+  useEffect(() => {
+    if (!ready || productIds === "[]") return;
+    const controller = new AbortController();
+    fetch("/api/products/prices", {
+      method: "POST",
+      body: productIds,
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const rows: Pick<CartProduct, "id" | "price" | "offer">[] =
+          await response.json();
+        if (controller.signal.aborted) return;
+        setItems((current) =>
+          current.map((item) => {
+            const row = rows.find((p) => p.id === item.id);
+            return row ? { ...item, ...row } : item;
+          }),
+        );
+      })
+      .catch(() => {
+        /* The server verifies all prices again at checkout. */
+      });
+    return () => controller.abort();
+  }, [ready, productIds, pathname, opened, revision]);
   const drawerRef = useRef<HTMLElement>(null);
   useEffect(() => {
     try {
@@ -124,22 +177,32 @@ export function CartProvider({
         ready,
         add,
         change,
+        refreshPrices: () => setRevision((n) => n + 1),
         clear: () => setItems([]),
         open: () => setOpened(true),
         close: () => setOpened(false),
       }}
     >
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-5 lg:px-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between px-3 md:h-[74px] md:flex-nowrap md:px-5 lg:px-10">
           <Link
             href="/"
-            className="flex min-w-0 items-center gap-2 text-xl font-bold tracking-tight"
+            className="flex min-w-0 items-center gap-2 text-xl max-md:h-14 max-md:flex-1 font-bold tracking-tight"
           >
             <Brand />
           </Link>
-          <nav className="hidden items-center gap-8 text-sm font-medium text-slate-600 sm:flex">
+          <nav
+            aria-label="Navegación de tienda"
+            className="flex shrink-0 items-center justify-between text-xs font-semibold text-slate-600 max-md:order-last max-md:w-full max-md:border-t sm:text-sm md:gap-4 md:px-3 lg:gap-8 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:transition-colors"
+          >
             <Link href="/">Inicio</Link>
-            <Link href="/#productos">Productos</Link>
+            <a href="/#productos">Productos</a>
+            {showTaxi && (
+              <a className="text-pine" href="/#taxi-mascota">
+                Taxi Mascota
+              </a>
+            )}
+            <a href="#contacto">Contacto</a>
           </nav>
           <button
             className="relative flex items-center gap-2 rounded-xl p-2 text-sm font-semibold"
@@ -155,17 +218,6 @@ export function CartProvider({
         </div>
       </header>
       {children}
-      <footer className="mt-14 border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500 lg:px-10">
-          <Link href="/" className="flex items-center gap-2 font-bold text-ink">
-            <Brand />
-          </Link>
-          <p>Precios en pesos chilenos (CLP).</p>
-          <Link href="/admin/login" className="text-slate-600 hover:text-pine">
-            Administración
-          </Link>
-        </div>
-      </footer>
       {opened && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-[#0d211b]/40"
@@ -218,6 +270,7 @@ export function CartProvider({
                         {i.title}
                       </Link>
                       <p className="muted mt-1">{clp(i.price)}</p>
+                      <OfferBadge offer={i.offer} />
                       <div className="mt-2 flex items-center gap-3">
                         <button
                           className="rounded-md border p-1"

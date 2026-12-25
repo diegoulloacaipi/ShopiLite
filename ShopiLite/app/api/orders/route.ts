@@ -8,6 +8,7 @@ export async function GET(req: Request) {
     await adminGuard(req);
     return NextResponse.json(
       await prisma.order.findMany({
+        where: { status: { not: "PENDING" } },
         orderBy: { createdAt: "desc" },
         include: { items: true },
         take: 200,

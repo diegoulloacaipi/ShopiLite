@@ -1,36 +1,28 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Printer, Copy, Truck, PackageCheck } from "lucide-react";
+import { Printer, Copy } from "lucide-react";
+import OrderState from "./order-state";
+import type { OrderStatus } from "@prisma/client";
 import { api, errorText } from "./common";
 export default function OrderActions({
   id,
   status,
   label,
   issue,
-  canCancel,
+  number,
+  paid,
 }: {
   id: string;
-  status: string;
+  status: OrderStatus;
   label: string;
   issue: boolean;
-  canCancel: boolean;
+  number: string;
+  paid: boolean;
 }) {
   const router = useRouter();
   const [msg, setMsg] = useState(""),
     [busy, setBusy] = useState(false);
-  async function change(status: string) {
-    setBusy(true);
-    try {
-      await api("/api/orders/" + id, "PATCH", { status });
-      router.refresh();
-      setMsg("Estado actualizado.");
-    } catch (e) {
-      setMsg(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
   return (
     <div className="no-print flex flex-wrap items-center gap-2">
       <button className="btn-secondary" onClick={() => window.print()}>
@@ -69,35 +61,8 @@ export default function OrderActions({
           Resolver stock
         </button>
       )}
-      {status === "PAID" && (
-        <button
-          className="btn-secondary"
-          disabled={busy || issue}
-          onClick={() => void change("PREPARING")}
-        >
-          <PackageCheck size={16} /> Preparar
-        </button>
-      )}
-      {["PAID", "PREPARING"].includes(status) && (
-        <button
-          className="btn-primary"
-          disabled={busy || issue}
-          onClick={() => void change("SHIPPED")}
-        >
-          <Truck size={16} /> Marcar enviado
-        </button>
-      )}
-      {status === "PENDING" && canCancel && (
-        <button
-          className="btn-danger"
-          disabled={busy}
-          onClick={() => {
-            if (confirm("¿Cancelar la orden pendiente?"))
-              void change("CANCELLED");
-          }}
-        >
-          Cancelar
-        </button>
+      {paid && (
+        <OrderState id={id} number={number} status={status} issue={issue} />
       )}
       {msg && (
         <span role="status" className="text-sm text-slate-600">

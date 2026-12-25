@@ -1,4 +1,7 @@
 "use client";
+import { Discounts, ScheduleLabel } from "./discounts";
+import type { Schedule } from "@/lib/pricing";
+import { suggestedCategories } from "@/lib/categories";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -12,10 +15,11 @@ import {
 } from "lucide-react";
 import { api, errorText, ProductImage } from "./common";
 import { imageUrls, clp } from "@/lib/format";
-type Product = {
+type Product = Schedule & {
   id: string;
   title: string;
   slug: string;
+  category: string;
   description: string;
   price: number;
   compareAtPrice: number | null;
@@ -26,7 +30,13 @@ type Product = {
 };
 type Draft = Omit<
   Product,
-  "id" | "images" | "price" | "compareAtPrice" | "stock" | "sku"
+  | keyof Schedule
+  | "id"
+  | "images"
+  | "price"
+  | "compareAtPrice"
+  | "stock"
+  | "sku"
 > & {
   price: string;
   compareAtPrice: string;
@@ -37,6 +47,7 @@ type Draft = Omit<
 const empty: Draft = {
   title: "",
   slug: "",
+  category: "",
   description: "",
   price: "",
   compareAtPrice: "",
@@ -53,6 +64,7 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 export default function ProductsAdmin({ initial }: { initial: Product[] }) {
+  const [selected, setSelected] = useState<string[]>([]);
   const [products, setProducts] = useState(initial),
     [query, setQuery] = useState(""),
     [edit, setEdit] = useState<Product | null>(null),
@@ -62,8 +74,19 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!location.hash.startsWith("#stock-")) return;
+    const field = document.getElementById(location.hash.slice(1));
+    if (field instanceof HTMLInputElement) {
+      field.scrollIntoView({ block: "center", inline: "center" });
+      field.focus({ preventScroll: true });
+      field.select();
+    }
+  }, []);
   const filtered = products.filter((p) =>
-    (p.title + " " + (p.sku || "")).toLowerCase().includes(query.toLowerCase()),
+    (p.title + " " + p.category + " " + (p.sku || ""))
+      .toLowerCase()
+      .includes(query.toLowerCase()),
   );
   function open(p?: Product) {
     setEdit(p || null);
@@ -156,6 +179,16 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
           <Plus size={18} /> Nuevo producto
         </button>
       </div>
+      <Discounts
+        items={products}
+        visible={filtered}
+        selected={selected}
+        setSelected={setSelected}
+        onSaved={async () => {
+          await reload();
+          setNotice("Descuentos actualizados.");
+        }}
+      />
       {notice && <div className="success">{notice}</div>}
       {error && !show && <div className="error">{error}</div>}
       <div className="card overflow-hidden">
@@ -163,14 +196,14 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
           <Search size={18} className="text-slate-400" />
           <input
             className="field max-w-sm"
-            placeholder="Buscar por nombre o SKU"
+            placeholder="Buscar por nombre, categoría o SKU"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <span className="ml-auto muted">{filtered.length} productos</span>
         </div>
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table mobile-rows">
             <thead>
               <tr>
                 <th>Producto</th>
@@ -185,6 +218,14 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
                 <ProductRow
                   key={p.id}
                   product={p}
+                  selected={selected.includes(p.id)}
+                  toggle={() =>
+                    setSelected((prev) =>
+                      prev.includes(p.id)
+                        ? prev.filter((id) => id !== p.id)
+                        : [...prev, p.id],
+                    )
+                  }
                   quick={quick}
                   onEdit={() => open(p)}
                   onDelete={async () => {
@@ -268,6 +309,34 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
                   value={draft.slug}
                   onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
                 />
+              </label>
+              <label className="block">
+                <span className="label">Categoría (obligatoria)</span>
+                <input
+                  className="field"
+                  list="categories"
+                  required
+                  pattern=".*\S.*"
+                  title="Elige o escribe una categoría"
+                  maxLength={80}
+                  placeholder="Elige o escribe una categoría"
+                  value={draft.category}
+                  onChange={(e) =>
+                    setDraft({ ...draft, category: e.target.value })
+                  }
+                />
+                <datalist id="categories">
+                  {Array.from(
+                    new Set([
+                      ...suggestedCategories,
+                      ...products.map((p) => p.category).filter(Boolean),
+                    ]),
+                  )
+                    .sort()
+                    .map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                </datalist>
               </label>
               <label className="block">
                 <span className="label">Descripción</span>
@@ -391,11 +460,15 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
 }
 function ProductRow({
   product: p,
+  selected,
+  toggle,
   quick,
   onEdit,
   onDelete,
 }: {
   product: Product;
+  selected: boolean;
+  toggle: () => void;
   quick: (
     p: Product,
     c: { price?: number; stock?: number; active?: boolean },
@@ -415,6 +488,13 @@ function ProductRow({
     <tr>
       <td>
         <div className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 cursor-pointer accent-pine"
+            aria-label={"Seleccionar " + p.title}
+            checked={selected}
+            onChange={toggle}
+          />
           <ProductImage
             url={imageUrls(p.images)[0]}
             title={p.title}
@@ -422,14 +502,16 @@ function ProductRow({
           />
           <div>
             <p className="font-semibold">{p.title}</p>
+            <ScheduleLabel item={p} />
             <p className="muted text-xs">
               {p.sku || p.slug}
+              {p.category && " · " + p.category}
               {p.compareAtPrice ? " · Antes " + clp(p.compareAtPrice) : ""}
             </p>
           </div>
         </div>
       </td>
-      <td>
+      <td data-label="Precio (CLP)">
         <input
           aria-label={"Precio " + p.title}
           className="field w-28"
@@ -439,17 +521,18 @@ function ProductRow({
           onChange={(e) => setPrice(e.target.value)}
         />
       </td>
-      <td>
+      <td data-label="Stock">
         <input
+          id={"stock-" + p.id}
           aria-label={"Stock " + p.title}
-          className="field w-20"
+          className="field w-20 scroll-mt-32 target:ring-2 target:ring-emerald-500"
           type="number"
           min="0"
           value={stock}
           onChange={(e) => setStock(e.target.value)}
         />
       </td>
-      <td>
+      <td data-label="Activo">
         <button
           aria-label={p.active ? "Pausar producto" : "Activar producto"}
           role="switch"

@@ -1,3 +1,4 @@
+import { chileDay, pricing } from "@/lib/pricing";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { productSchema } from "@/lib/validation";
@@ -6,11 +7,24 @@ import { isAdmin } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
+    const admin = await isAdmin();
+    const products = await prisma.product.findMany({
+      where: admin ? {} : { active: true },
+      orderBy: { createdAt: "desc" },
+    });
+    const day = chileDay();
     return NextResponse.json(
-      await prisma.product.findMany({
-        where: (await isAdmin()) ? {} : { active: true },
-        orderBy: { createdAt: "desc" },
-      }),
+      admin
+        ? products
+        : products.map((p) => {
+            const {
+              discountPercent,
+              discountStart,
+              discountEnd,
+              ...publicData
+            } = p;
+            return { ...publicData, ...pricing(p, day) };
+          }),
     );
   } catch (e) {
     return fail(e);

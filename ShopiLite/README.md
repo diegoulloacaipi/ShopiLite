@@ -10,6 +10,8 @@ En Windows (PowerShell):
 
 ```powershell
 Copy-Item .env.example .env
+# Genera SESSION_SECRET y cambia ADMIN_PASSWORD en .env antes de iniciar.
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 npm install
 npx prisma db push
 npx prisma db seed

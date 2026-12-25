@@ -15,7 +15,7 @@ export default async function Page({
     include: { items: true },
   });
   if (!o) notFound();
-  const paid = !!o.paidAt;
+  const paid = !!o.paidAt && o.status !== "CANCELLED";
   return (
     <main className="mx-auto max-w-xl px-5 py-12">
       <ReceiptSync id={id} paid={paid} pending={o.status === "PENDING"} />
@@ -32,7 +32,7 @@ export default async function Page({
             ? "¡Compra confirmada!"
             : o.status === "CANCELLED"
               ? "Orden cancelada"
-              : "Pago pendiente"}
+              : "Verificando pago"}
         </h1>
         <p className="muted mt-2">
           {paid

@@ -1,3 +1,4 @@
+import { pricing, chileDay } from "@/lib/pricing";
 import { prisma } from "./prisma";
 import { HttpError } from "./http";
 import { checkoutSchema } from "./validation";
@@ -20,6 +21,7 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
     });
     if (products.length !== quantities.size)
       throw new HttpError(409, "Un producto ya no está disponible.");
+    const day = chileDay();
     const items = products.map((p) => {
       const quantity = quantities.get(p.id)!;
       if (quantity > p.stock || quantity > 999)
@@ -27,7 +29,8 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
       return {
         productId: p.id,
         titleSnapshot: p.title,
-        priceSnapshot: p.price,
+        basePriceSnapshot: p.price,
+        priceSnapshot: pricing(p, day).price,
         quantity,
       };
     });
@@ -37,12 +40,20 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
     );
     if (totalAmount > 2147483647)
       throw new HttpError(400, "Monto excede el límite.");
+    if (
+      input.expectedTotal !== undefined &&
+      input.expectedTotal !== totalAmount
+    )
+      throw new HttpError(
+        409,
+        "El precio cambió. Revisa el nuevo total antes de pagar.",
+      );
     const counter = await tx.counter.upsert({
       where: { id: "orders" },
       create: { id: "orders", value: 1001 },
       update: { value: { increment: 1 } },
     });
-    const { items: _, ...data } = input;
+    const { items: _, expectedTotal, ...data } = input;
     return tx.order.create({
       data: {
         ...data,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
+  ChartColumn,
   LayoutDashboard,
   Package,
   ShoppingBag,
@@ -28,6 +29,7 @@ type Alert = {
 };
 const nav = [
   { href: "/admin", name: "Resumen", icon: LayoutDashboard },
+  { href: "/admin/analitica", name: "Analítica", icon: ChartColumn },
   { href: "/admin/productos", name: "Productos", icon: Package },
   { href: "/admin/ordenes", name: "Órdenes", icon: ShoppingBag },
   { href: "/admin/pagos", name: "Pagos", icon: CreditCard },
@@ -119,7 +121,7 @@ function Alerts() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 z-50 mt-3 w-[min(340px,85vw)] rounded-2xl border bg-white p-4 shadow-xl">
+        <div className="absolute -right-12 sm:right-0 z-50 mt-3 max-h-[calc(100dvh-5rem)] overflow-auto w-[min(340px,90vw)] rounded-2xl border bg-white p-4 shadow-xl">
           <div className="flex items-center justify-between">
             <h3 className="font-bold">Alertas de pedidos</h3>
             <button
@@ -179,7 +181,7 @@ export default function AdminShell({
   return (
     <div className="min-h-screen lg:flex">
       <aside
-        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 flex-col  transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${expanded ? "translate-x-0" : "-translate-x-full"}`}
+        className={`no-print fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-y-auto  transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${expanded ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex items-center justify-between px-6 py-7">
           <Link
@@ -189,7 +191,7 @@ export default function AdminShell({
             <Brand />
           </Link>
           <button
-            className="lg:hidden"
+            className="grid size-11 place-items-center lg:hidden"
             onClick={() => setExpanded(false)}
             aria-label="Cerrar menú"
           >
@@ -254,7 +256,7 @@ export default function AdminShell({
           <div className="flex items-center gap-3">
             <button
               onClick={() => setExpanded(true)}
-              className="lg:hidden"
+              className="grid size-11 place-items-center lg:hidden"
               aria-label="Abrir menú"
             >
               <Menu />
@@ -273,7 +275,7 @@ export default function AdminShell({
             </span>
           </div>
         </header>
-        <main className="print-content mx-auto max-w-[1450px] p-4 sm:p-8">
+        <main className="print-content mx-auto max-w-[1450px] p-3 sm:p-8">
           {children}
         </main>
       </div>

@@ -15,7 +15,8 @@ export function imageUrls(value: string): string[] {
   }
 }
 export const statusLabels = {
-  PENDING: "Pendiente",
+  PENDING: "Verificando pago",
+  DELIVERED: "Entregado",
   PAID: "Pagado",
   PREPARING: "Preparando",
   SHIPPED: "Enviado",

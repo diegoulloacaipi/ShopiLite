@@ -1,4 +1,6 @@
 "use client";
+import OfferBadge from "./offer-badge";
+import { subscriberInput } from "@/lib/mobile";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -19,13 +21,12 @@ type Method = {
 const fields = [
   ["customerName", "Nombre completo", "name", "text"],
   ["customerEmail", "Correo electrónico", "email", "email"],
-  ["customerPhone", "Teléfono", "tel", "tel"],
+  ["customerPhone", "Celular", "tel-local", "tel"],
   ["shippingAddress", "Dirección exacta", "street-address", "text"],
-  ["shippingCommune", "Comuna", "address-level3", "text"],
   ["shippingCity", "Ciudad", "address-level2", "text"],
 ] as const;
 export default function Checkout({ methods }: { methods: Method[] }) {
-  const { items, ready } = useCart();
+  const { items, ready, refreshPrices } = useCart();
   const [method, setMethod] = useState<Method["id"]>(
       methods[0]?.id || "MANUAL_TEST",
     ),
@@ -34,8 +35,7 @@ export default function Checkout({ methods }: { methods: Method[] }) {
       customerEmail: "",
       customerPhone: "",
       shippingAddress: "",
-      shippingCommune: "",
-      shippingCity: "",
+      shippingCity: "Puerto Montt",
       shippingNotes: "",
     }),
     [error, setError] = useState(""),
@@ -53,6 +53,8 @@ export default function Checkout({ methods }: { methods: Method[] }) {
           "POST",
           {
             ...data,
+            customerPhone: "+569" + data.customerPhone,
+            expectedTotal: total,
             paymentGateway: method,
             items: items.map((i) => ({
               productId: i.id,
@@ -91,6 +93,7 @@ export default function Checkout({ methods }: { methods: Method[] }) {
         form.submit();
       } else window.location.assign(r.url);
     } catch (e) {
+      refreshPrices();
       setError(errorText(e));
       setBusy(false);
     }
@@ -141,15 +144,53 @@ export default function Checkout({ methods }: { methods: Method[] }) {
                   }
                 >
                   <span className="label">{label}</span>
-                  <input
-                    required
-                    disabled={busy || !!orderId}
-                    autoComplete={auto}
-                    type={type}
-                    className="field"
-                    value={data[k]}
-                    onChange={(e) => setData({ ...data, [k]: e.target.value })}
-                  />
+                  {k === "customerPhone" ? (
+                    <>
+                      <span className="flex items-center overflow-hidden rounded-xl border bg-slate-50 focus-within:ring-2 focus-within:ring-pine">
+                        <span className="shrink-0 px-3 font-semibold">
+                          +56 9
+                        </span>
+                        <input
+                          required
+                          type="tel"
+                          inputMode="numeric"
+                          autoComplete={auto}
+                          name={k}
+                          placeholder="1234 5678"
+                          pattern="[0-9]{8}"
+                          title="Escribe los 8 dígitos después de +56 9"
+                          className="field rounded-none border-0"
+                          disabled={busy || !!orderId}
+                          value={data.customerPhone}
+                          onChange={(e) =>
+                            setData({
+                              ...data,
+                              customerPhone: subscriberInput(e.target.value),
+                            })
+                          }
+                        />
+                      </span>
+                      <span className="mt-1 block text-xs text-slate-600">
+                        Ingresa 8 dígitos o pega tu número completo.
+                      </span>
+                    </>
+                  ) : (
+                    <input
+                      name={k}
+                      placeholder={
+                        k === "shippingAddress" ? "Calle y número" : undefined
+                      }
+                      required
+                      disabled={busy || !!orderId}
+                      autoComplete={auto}
+                      type={type}
+                      className="field"
+                      value={data[k]}
+                      onChange={(e) =>
+                        setData({ ...data, [k]: e.target.value })
+                      }
+                    />
+                  )}
                 </label>
               ))}
               <label className="sm:col-span-2">
@@ -158,6 +199,7 @@ export default function Checkout({ methods }: { methods: Method[] }) {
                   disabled={busy || !!orderId}
                   className="field"
                   rows={3}
+                  placeholder="Departamento, referencia o instrucciones de entrega"
                   value={data.shippingNotes}
                   onChange={(e) =>
                     setData({ ...data, shippingNotes: e.target.value })
@@ -217,6 +259,7 @@ export default function Checkout({ methods }: { methods: Method[] }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{i.title}</p>
                   <p className="muted">Cantidad: {i.quantity}</p>
+                  <OfferBadge offer={i.offer} />
                 </div>
                 <b className="text-sm">{clp(i.price * i.quantity)}</b>
               </div>

@@ -1,13 +1,16 @@
+import DeliveryLinks from "@/components/delivery-links";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, MessageCircle, MapPin } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { clp, dateCL, gatewayLabels } from "@/lib/format";
 import { Status } from "@/components/common";
 import OrderActions from "@/components/order-actions";
 export default async function Page({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ status?: string; q?: string; page?: string }>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
@@ -15,24 +18,31 @@ export default async function Page({
     where: { id },
     include: { items: true },
   });
-  if (!o) notFound();
-  let phone = o.customerPhone.replace(/\D/g, "");
-  if (phone.length === 9) phone = "56" + phone;
+  if (!o || o.status === "PENDING") notFound();
+  const search = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(search))
+    if (
+      ["status", "page", "q"].includes(key) &&
+      typeof value === "string" &&
+      value
+    )
+      query.set(key, value);
   const label = [
     o.orderNumber,
     o.customerName,
     o.customerPhone,
     o.shippingAddress,
-    o.shippingCommune + ", " + o.shippingCity,
+    o.shippingCity,
     o.shippingNotes || "",
     ...o.items.map((i) => i.quantity + " × " + i.titleSnapshot),
   ]
     .filter(Boolean)
     .join("\n");
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 [overflow-wrap:anywhere]">
       <Link
-        href="/admin/ordenes"
+        href={"/admin/ordenes?" + query}
         className="no-print inline-flex items-center gap-1 text-sm font-semibold text-pine"
       >
         <ArrowLeft size={17} /> Órdenes
@@ -50,21 +60,41 @@ export default async function Page({
         <OrderActions
           id={id}
           status={o.status}
-          canCancel={!o.paymentReference}
+          number={o.orderNumber}
+          paid={!!o.paidAt}
           label={label}
           issue={o.inventoryIssue}
         />
       </div>
+      {o.cancellationReason && (
+        <section className="no-print error break-words whitespace-pre-wrap">
+          <strong>Motivo de cancelación</strong>
+          <p>{o.cancellationReason}</p>
+        </section>
+      )}
       {o.inventoryIssue && (
         <p className="error">
           Pago confirmado, pero falta stock. No se descontó inventario. Revisa
           el pedido y resuelve el incidente antes de despachar.
         </p>
       )}
-      <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_1fr]">
         <div className="card overflow-hidden">
           <h2 className="border-b p-5 font-bold">Productos</h2>
-          <div className="table-wrap">
+          <ul className="divide-y sm:hidden">
+            {o.items.map((i) => (
+              <li className="space-y-1 p-4" key={i.id}>
+                <b>{i.titleSnapshot}</b>
+                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span>
+                    {i.quantity} × {clp(i.priceSnapshot)}
+                  </span>
+                  <strong>{clp(i.quantity * i.priceSnapshot)}</strong>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="table-wrap hidden sm:block">
             <table className="data-table">
               <thead>
                 <tr>
@@ -91,7 +121,7 @@ export default async function Page({
             <span>{clp(o.totalAmount)}</span>
           </div>
         </div>
-        <div className="card p-6">
+        <div className="card min-w-0 space-y-2 p-4 max-xl:order-first sm:p-6">
           <div className="mb-4 flex items-center gap-2 text-pine">
             <MapPin size={20} />
             <h2 className="font-bold">Etiqueta de despacho</h2>
@@ -99,22 +129,11 @@ export default async function Page({
           <p className="text-2xl font-bold">{o.customerName}</p>
           <p className="mt-2">{o.customerPhone}</p>
           <p className="break-all text-sm text-slate-500">{o.customerEmail}</p>
-          {phone.length >= 8 && (
-            <a
-              className="no-print btn-secondary mt-3"
-              target="_blank"
-              rel="noreferrer"
-              href={"https://wa.me/" + phone}
-            >
-              <MessageCircle size={16} /> WhatsApp
-            </a>
-          )}
           <div className="my-5 border-t" />
           <p className="text-lg font-semibold">{o.shippingAddress}</p>
-          <p>
-            {o.shippingCommune}, {o.shippingCity}
-          </p>
+          <p>{o.shippingCity}</p>
           <p>Chile</p>
+          <DeliveryLinks order={o} />
           <div className="mt-5 rounded-lg bg-sand p-3 text-sm">
             <b>Notas:</b> {o.shippingNotes || "Sin notas de entrega"}
           </div>

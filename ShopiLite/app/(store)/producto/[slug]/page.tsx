@@ -1,3 +1,5 @@
+import { pricing, chileDay } from "@/lib/pricing";
+import ProductGrid from "@/components/product-grid";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { imageUrls } from "@/lib/format";
@@ -10,20 +12,56 @@ export default async function Page({
   const { slug } = await params;
   const p = await prisma.product.findUnique({ where: { slug } });
   if (!p?.active) notFound();
+  const otherActive = { active: true, id: { not: p.id } };
+  const related = p.category
+    ? await prisma.product.findMany({
+        where: { ...otherActive, category: p.category },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+      })
+    : [];
+  const suggestions = related.length
+    ? related
+    : await prisma.product.findMany({
+        where: { ...otherActive, slide: { isNot: null } },
+        orderBy: { slide: { position: "asc" } },
+        take: 4,
+      });
+  const day = chileDay();
   return (
     <ProductDetail
+      key={p.id}
       product={{
         id: p.id,
         title: p.title,
         slug: p.slug,
         description: p.description,
-        price: p.price,
-        compareAtPrice: p.compareAtPrice,
+        ...pricing(p, day),
         stock: p.stock,
         sku: p.sku,
         images: imageUrls(p.images),
         image: imageUrls(p.images)[0],
       }}
-    />
+    >
+      {suggestions.length > 0 && (
+        <section className="mt-12 border-t pt-8">
+          <h2 className="text-3xl font-bold tracking-tight">
+            {related.length ? "Productos relacionados" : "Productos destacados"}
+          </h2>
+          <ProductGrid
+            list={suggestions.map(
+              ({ id, title, slug, stock, images, ...prices }) => ({
+                id,
+                title,
+                slug,
+                ...pricing(prices, day),
+                stock,
+                image: imageUrls(images)[0],
+              }),
+            )}
+          />
+        </section>
+      )}
+    </ProductDetail>
   );
 }

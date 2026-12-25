@@ -128,3 +128,217 @@
 .admin-theme .login {
   background: color-mix(in srgb, var(--accent) 30%, white);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #destacados [data-transition] {
+    animation-timing-function: ease-out;
+  }
+  #destacados [data-transition="fade"] {
+    animation-name: featured-fade;
+  }
+  #destacados [data-transition="slide"] {
+    animation-name: featured-slide;
+  }
+  #destacados [data-transition="zoom"] {
+    animation-name: featured-zoom;
+  }
+}
+@keyframes featured-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes featured-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes featured-zoom {
+  from {
+    transform: scale(1.12);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.store-theme :target) {
+    scroll-behavior: smooth;
+  }
+}
+
+.store-theme :is(#productos, #destacados, #contacto, #taxi-mascota) {
+  scroll-margin-top: 75px;
+}
+@media (max-width: 767px) {
+  .store-theme :is(#productos, #destacados, #contacto, #taxi-mascota) {
+    scroll-margin-top: 102px;
+  }
+}
+.store-theme header nav a:hover {
+  color: var(--shop-link);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.store-theme {
+  --shop-link: color-mix(in srgb, var(--shop-primary), black 32%);
+  --shop-shadow: 0 3px 8px #17272108, 0 14px 34px #1727210e;
+  background: color-mix(in srgb, var(--shop-accent) 11%, white);
+  min-height: 100vh;
+}
+.store-theme .btn-primary,
+.store-theme .bg-pine {
+  background-color: var(--shop-primary);
+  color: var(--shop-contrast);
+}
+.store-theme .text-pine,
+.store-theme .hover\:text-pine:hover {
+  color: var(--shop-link);
+}
+.store-theme .field:focus {
+  border-color: var(--shop-primary);
+}
+.store-theme .store-welcome {
+  background: linear-gradient(
+    125deg,
+    var(--shop-dark),
+    var(--shop-primary) 65%,
+    var(--shop-accent)
+  );
+}
+.store-theme #destacados,
+.store-theme .bg-emerald-50 {
+  background: color-mix(in srgb, var(--shop-accent) 42%, white);
+  color: color-mix(in srgb, var(--shop-dark) 55%, black);
+}
+.store-theme :is(.card, article, #destacados, header) {
+  box-shadow: var(--shop-shadow);
+}
+.store-theme .btn-primary {
+  box-shadow: 0 4px 12px #0002;
+}
+.store-theme article {
+  transition: box-shadow 0.25s;
+}
+.store-theme article:hover {
+  box-shadow: 0 12px 30px #17272125;
+}
+
+.promo-ribbon {
+  position: absolute;
+  top: 88px;
+  right: 88px;
+  transform: translate(50%, -50%) rotate(45deg);
+  width: 400px;
+  padding: 9px 0;
+  text-align: center;
+  background: linear-gradient(
+    115deg,
+    #770410,
+    #cf1326 46%,
+    #9d0218 72%,
+    #680010
+  );
+  color: #fff9e7;
+  border-block: 3px solid #ffc754;
+  box-shadow:
+    inset 0 0 0 1px #ffe6a3,
+    inset 0 -5px 12px #56000b55,
+    0 5px 12px #30000055;
+  text-shadow: 0 1px 2px #56020c;
+  font-weight: 900;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+.promo-ribbon span {
+  display: block;
+  margin: auto;
+  width: 164px;
+  overflow-wrap: anywhere;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+@media (min-width: 768px) {
+  .promo-ribbon {
+    top: 110px;
+    right: 110px;
+    width: 500px;
+    padding: 14px 0;
+  }
+  .promo-ribbon span {
+    width: 210px;
+  }
+}
+
+@media (max-width: 767px) {
+  .field,
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .btn-secondary,
+  .btn-primary,
+  .btn-danger {
+    min-height: 44px;
+  }
+  .card,
+  .store-theme main,
+  .admin-theme main {
+    overflow-wrap: anywhere;
+  }
+  .admin-theme main,
+  .store-theme footer {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media screen and (max-width: 767px) {
+  .mobile-rows,
+  .mobile-rows tbody,
+  .mobile-rows tr {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .mobile-rows thead {
+    @apply sr-only;
+  }
+  .mobile-rows tr {
+    @apply border-t px-4 py-3;
+  }
+  .mobile-rows td {
+    @apply flex flex-wrap items-center justify-between gap-2 border-0 px-0 py-1;
+  }
+  .mobile-rows td[data-label]::before {
+    content: attr(data-label);
+    @apply text-xs font-medium text-slate-500;
+  }
+  .mobile-rows td a,
+  .mobile-rows td button:not([role="switch"]) {
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center;
+  }
+}
+
+.store-theme .category-filter {
+  color: var(--shop-link);
+}
+.category-filter > span:first-child {
+  background: color-mix(in srgb, var(--shop-accent) 44%, white);
+}
+.category-filter:hover {
+  border-color: var(--shop-primary);
+}
+.store-theme .category-filter[aria-pressed="true"] {
+  background: var(--shop-primary);
+  color: var(--shop-contrast);
+  border-color: var(--shop-primary);
+  box-shadow: 0 4px 12px
+    color-mix(in srgb, var(--shop-primary) 18%, transparent);
+}
+.category-filter[aria-pressed="true"] > span:first-child {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+}

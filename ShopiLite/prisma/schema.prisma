@@ -12,6 +12,7 @@ enum OrderStatus {
   PAID
   PREPARING
   SHIPPED
+  DELIVERED
   CANCELLED
 }
 
@@ -27,19 +28,24 @@ enum PaymentEnvironment {
 }
 
 model Product {
-  id             String      @id @default(cuid())
-  title          String
-  slug           String      @unique
-  description    String
-  price          Int
-  compareAtPrice Int?
-  stock          Int         @default(0)
-  sku            String?
-  images         String      @default("[]")
-  active         Boolean     @default(true)
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
-  items          OrderItem[]
+  id              String      @id @default(cuid())
+  title           String
+  slug            String      @unique
+  description     String
+  category        String
+  price           Int
+  compareAtPrice  Int?
+  discountPercent Int?
+  discountStart   String?
+  discountEnd     String?
+  stock           Int         @default(0)
+  sku             String?
+  images          String      @default("[]")
+  active          Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+  slide           HomeSlide?
 }
 
 model Order {
@@ -54,12 +60,13 @@ model Order {
   customerEmail        String
   customerPhone        String
   shippingAddress      String
-  shippingCommune      String
+  shippingCommune      String         @default("")
   shippingCity         String
   shippingNotes        String?
   adminNotified        Boolean        @default(false)
   paidAt               DateTime?
   inventoryIssue       Boolean        @default(false)
+  cancellationReason   String?
   items                OrderItem[]
   createdAt            DateTime       @default(now())
 
@@ -67,14 +74,15 @@ model Order {
 }
 
 model OrderItem {
-  id            String  @id @default(cuid())
-  orderId       String
-  productId     String
-  titleSnapshot String
-  priceSnapshot Int
-  quantity      Int
-  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product       Product @relation(fields: [productId], references: [id])
+  id                String  @id @default(cuid())
+  orderId           String
+  productId         String
+  titleSnapshot     String
+  priceSnapshot     Int
+  basePriceSnapshot Int?
+  quantity          Int
+  order             Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product @relation(fields: [productId], references: [id])
 
   @@index([orderId])
 }
@@ -93,13 +101,34 @@ model Counter {
 }
 
 model StoreSettings {
-  id           String @id
-  name         String @default("ShopiLite")
-  heroTitle    String
-  heroSubtitle String
-  heroImage    String @default("")
-  logo         String @default("")
-  primaryColor String @default("#185b48")
-  sidebarColor String @default("#152b26")
-  accentColor  String @default("#b8e6cf")
+  id             String @id
+  name           String @default("ShopiLite")
+  heroTitle      String
+  heroSubtitle   String
+  heroImage      String @default("")
+  heroFont       String @default("editorial")
+  sliderSeconds  Int    @default(6)
+  transitionMs   Int    @default(500)
+  transitionType String @default("fade")
+  address        String @default("")
+  phone          String @default("")
+  taxiPhone      String @default("")
+  email          String @default("")
+  mapUrl         String @default("")
+  mapEmbed       String @default("")
+  footer         Json?
+  storePrimary   String @default("#185b48")
+  storeDark      String @default("#152b26")
+  storeAccent    String @default("#b8e6cf")
+  logo           String @default("")
+  primaryColor   String @default("#185b48")
+  sidebarColor   String @default("#152b26")
+  accentColor    String @default("#b8e6cf")
+}
+
+model HomeSlide {
+  productId String  @id
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  headline  String
+  position  Int
 }

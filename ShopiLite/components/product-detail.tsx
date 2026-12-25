@@ -1,4 +1,5 @@
 "use client";
+import OfferBadge from "./offer-badge";
 import { useState } from "react";
 import { ArrowLeft, Minus, Plus, ShoppingBag } from "lucide-react";
 import Link from "next/link";
@@ -7,7 +8,9 @@ import { useCart, type CartProduct } from "./cart";
 import { ProductImage } from "./common";
 export default function ProductDetail({
   product: p,
+  children,
 }: {
+  children?: React.ReactNode;
   product: CartProduct & {
     images: string[];
     description: string;
@@ -71,7 +74,8 @@ export default function ProductDetail({
             {p.title}
           </h1>
           {p.sku && <p className="muted mt-3">SKU: {p.sku}</p>}
-          <div className="mt-6 flex items-center gap-3">
+          <OfferBadge offer={p.offer} />
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <span className="text-3xl font-bold">{clp(p.price)}</span>
             {p.compareAtPrice && p.compareAtPrice > p.price && (
               <del className="text-lg text-slate-400">
@@ -118,6 +122,7 @@ export default function ProductDetail({
           </button>
         </div>
       </div>
+      {children}
     </main>
   );
 }

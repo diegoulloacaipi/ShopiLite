@@ -1,3 +1,4 @@
+import { catalogCategory } from "../lib/categories";
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 const products = [
@@ -68,6 +69,7 @@ async function main() {
           create: {
             title,
             slug,
+            category: catalogCategory(slug),
             description,
             price,
             stock,

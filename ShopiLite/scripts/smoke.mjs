@@ -36,6 +36,7 @@ try {
       title: "Producto prueba automatizada",
       slug,
       description: "Solo pruebas",
+      category: "Pruebas",
       price: 1234,
       compareAtPrice: 1500,
       stock: 5,
@@ -52,7 +53,6 @@ try {
     customerEmail: "test@example.invalid",
     customerPhone: "912345678",
     shippingAddress: "Calle de prueba 123",
-    shippingCommune: "Puerto Montt",
     shippingCity: "Puerto Montt",
     paymentGateway: "MANUAL_TEST",
     items: [{ productId: p.id, quantity: 6 }],
@@ -63,18 +63,42 @@ try {
     customerEmail: "test@example.invalid",
     customerPhone: "912345678",
     shippingAddress: "Calle de prueba 123",
-    shippingCommune: "Puerto Montt",
     shippingCity: "Puerto Montt",
     paymentGateway: "MANUAL_TEST",
     items: [{ productId: p.id, quantity: 2 }],
     totalAmount: 1,
   };
-  const order = await request("/api/orders", "POST", input);
+  const invalidPhone = await request("/api/orders", "POST", {
+    ...input,
+    customerPhone: "+5691234",
+  });
+  assert.equal(invalidPhone.status, 400);
+  const order = await request("/api/orders", "POST", {
+    ...input,
+    customerPhone: "+56 9 1234 5678",
+  });
   assert.equal(order.status, 201, JSON.stringify(order));
   assert.equal(order.out.totalAmount, 2468);
   const id = order.out.id;
+  const change = async (orderId, status, cancellationReason) =>
+    (
+      await request(
+        "/api/orders/" + orderId,
+        "PATCH",
+        { status, cancellationReason },
+        true,
+      )
+    ).status;
+  const orders = async () =>
+    (await request("/api/orders", "GET", undefined, true)).out;
+  assert.equal(await change(id, "SHIPPED"), 409);
+  assert.ok(!(await orders()).some((row) => row.id === id));
   const paid = await request("/api/payments/manual", "POST", { orderId: id });
   assert.equal(paid.status, 200, JSON.stringify(paid));
+  assert.equal(
+    (await orders()).find((row) => row.id === id).customerPhone,
+    "+56912345678",
+  );
   const repeated = await request("/api/payments/manual", "POST", {
     orderId: id,
   });
@@ -113,6 +137,8 @@ try {
     ).status,
     "SHIPPED",
   );
+  assert.equal(await change(id, "DELIVERED"), 200);
+  assert.equal(await change(id, "CANCELLED", "Solicitud"), 409);
   // Simula dos órdenes pendientes que compiten por las últimas unidades.
   const pendingA = await request("/api/orders", "POST", input);
   const pendingB = await request("/api/orders", "POST", input);
@@ -185,6 +211,16 @@ try {
     ).status,
     409,
   );
+  assert.equal(await change(incident.id, "CANCELLED", "  "), 400);
+  assert.equal(await change(incident.id, "CANCELLED", "Cliente desistió"), 200);
+  assert.equal(await change(incident.id, "CANCELLED", "Repetida"), 409);
+  const cancelled = (await orders()).find((row) => row.id === incident.id);
+  assert.equal(cancelled.cancellationReason, "Cliente desistió");
+  assert.equal(cancelled.status, "CANCELLED");
+  assert.equal(
+    (await request("/api/products")).out.find((x) => x.id === p.id).stock,
+    4,
+  );
   for (const path of [
     "/",
     "/checkout",
@@ -206,7 +242,7 @@ try {
   const logout = await request("/api/admin/logout", "POST", undefined, true);
   assert.equal(logout.status, 200);
   console.log(
-    "PASS: protección admin, login, producto, stock insuficiente, precio servidor, pago, idempotencia, stock -2, alerta, lectura, despacho, resolución de incidencia y páginas.",
+    "PASS: protección admin, login, producto, stock insuficiente, precio servidor, pago, idempotencia, stock -2, alerta, lectura, despacho, entrega, cancelación con motivo, resolución de incidencia y páginas.",
   );
 } catch (e) {
   console.error(e);

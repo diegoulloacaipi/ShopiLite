@@ -1,3 +1,4 @@
+import { chileanMobile } from "./mobile";
 import { z } from "zod";
 const text = (max: number) =>
   z.string().trim().min(1, "Completa los campos obligatorios").max(max);
@@ -14,6 +15,14 @@ const image = z
 export const productSchema = z
   .object({
     title: text(150),
+    category: z
+      .string({ required_error: "Indica una categoría." })
+      .trim()
+      .min(1, "Indica una categoría.")
+      .max(80)
+      .transform((value) =>
+        value.normalize("NFC").replace(/\s+/g, " ").toLocaleLowerCase("es"),
+      ),
     slug: z
       .string()
       .trim()
@@ -38,11 +47,15 @@ export const quickProductSchema = z
   })
   .strict();
 export const checkoutSchema = z.object({
+  expectedTotal: z.number().int().positive().optional(),
   customerName: text(150),
   customerEmail: z.string().trim().email().max(254),
-  customerPhone: text(30),
+  customerPhone: text(30)
+    .transform(chileanMobile)
+    .pipe(
+      z.string().min(1, "Ingresa un celular válido con +56 9 y 8 dígitos."),
+    ),
   shippingAddress: text(300),
-  shippingCommune: text(100),
   shippingCity: text(100),
   shippingNotes: z.string().trim().max(1000).optional(),
   paymentGateway: z.enum(["WEBPAY", "MERCADOPAGO", "MANUAL_TEST"]),
