@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PREPARING
+  SHIPPED
+  CANCELLED
+}
+
+enum PaymentGateway {
+  WEBPAY
+  MERCADOPAGO
+  MANUAL_TEST
+}
+
+enum PaymentEnvironment {
+  INTEGRATION
+  PRODUCTION
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  title          String
+  slug           String      @unique
+  description    String
+  price          Int
+  compareAtPrice Int?
+  stock          Int         @default(0)
+  sku            String?
+  images         String      @default("[]")
+  active         Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  items          OrderItem[]
+}
+
+model Order {
+  id                   String         @id @default(cuid())
+  orderNumber          String         @unique
+  status               OrderStatus    @default(PENDING)
+  paymentGateway       PaymentGateway
+  paymentTransactionId String?        @unique
+  paymentReference     String?        @unique
+  totalAmount          Int
+  customerName         String
+  customerEmail        String
+  customerPhone        String
+  shippingAddress      String
+  shippingCommune      String
+  shippingCity         String
+  shippingNotes        String?
+  adminNotified        Boolean        @default(false)
+  paidAt               DateTime?
+  inventoryIssue       Boolean        @default(false)
+  items                OrderItem[]
+  createdAt            DateTime       @default(now())
+
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id            String  @id @default(cuid())
+  orderId       String
+  productId     String
+  titleSnapshot String
+  priceSnapshot Int
+  quantity      Int
+  order         Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product       Product @relation(fields: [productId], references: [id])
+
+  @@index([orderId])
+}
+
+model PaymentConfig {
+  id              String             @id @default(cuid())
+  gateway         PaymentGateway     @unique
+  enabled         Boolean            @default(false)
+  environment     PaymentEnvironment @default(INTEGRATION)
+  credentialsJson String             @default("{}")
+}
+
+model Counter {
+  id    String @id
+  value Int
+}
+
+model StoreSettings {
+  id           String @id
+  name         String @default("ShopiLite")
+  heroTitle    String
+  heroSubtitle String
+  heroImage    String @default("")
+  logo         String @default("")
+  primaryColor String @default("#185b48")
+  sidebarColor String @default("#152b26")
+  accentColor  String @default("#b8e6cf")
+}

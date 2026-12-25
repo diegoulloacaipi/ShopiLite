@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body {
+    @apply bg-sand text-ink antialiased;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  button,
+  input,
+  textarea,
+  select {
+    @apply outline-none;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    @apply ring-2 ring-emerald-500 ring-offset-2;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  input,
+  textarea,
+  select {
+    @apply min-w-0;
+  }
+}
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-pine text-white;
+  }
+  .btn-secondary {
+    @apply btn border border-slate-200 bg-white text-ink hover:bg-slate-50;
+  }
+  .btn-danger {
+    @apply btn border border-red-200 bg-white text-red-700;
+  }
+  .field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm placeholder:text-slate-400 focus:border-pine;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-slate-700;
+  }
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
+  }
+  .page-title {
+    @apply text-2xl font-bold tracking-tight sm:text-3xl;
+  }
+  .muted {
+    @apply text-sm text-slate-500;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
+  }
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .data-table {
+    @apply w-full whitespace-nowrap text-left text-sm;
+  }
+  .data-table th {
+    @apply bg-slate-50 px-4 py-3 font-semibold text-slate-500;
+  }
+  .data-table td {
+    @apply border-t border-slate-100 px-4 py-3.5;
+  }
+  .error {
+    @apply rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800;
+  }
+  .success {
+    @apply rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800;
+  }
+}
+@media print {
+  body {
+    background: #fff !important;
+  }
+  .no-print,
+  aside,
+  header,
+  nav {
+    display: none !important;
+  }
+  .print-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}
+
+.admin-theme {
+  --link: color-mix(in srgb, var(--primary), black 35%);
+}
+.admin-theme .btn-primary,
+.admin-theme .bg-pine {
+  background: var(--primary);
+  color: var(--button-text);
+}
+.admin-theme .text-pine {
+  color: var(--link);
+}
+.admin-theme .bg-mint,
+.admin-theme .active-nav {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.admin-theme aside {
+  background: var(--sidebar);
+  color: var(--sidebar-text);
+}
+.admin-theme .field:focus {
+  border-color: var(--link);
+}
+.admin-theme :focus-visible {
+  --tw-ring-color: var(--link);
+}
+.admin-theme .login {
+  background: color-mix(in srgb, var(--accent) 30%, white);
+}

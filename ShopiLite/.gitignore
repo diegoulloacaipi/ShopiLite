@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.tsbuildinfo
+public/uploads/*
+!public/uploads/.gitkeep
+
+private-backups/
+.env.*
+!.env.example
