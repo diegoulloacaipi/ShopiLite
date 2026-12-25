@@ -74,6 +74,18 @@ export async function PUT(req: Request) {
         sidebarColor: color,
         accentColor: color,
         name: z.string().trim().min(1).max(80),
+        seoCity: z.string().trim().min(1).max(80).optional(),
+        seoTitle: z.string().trim().max(100).optional(),
+        seoDescription: z.string().trim().max(200).optional(),
+        googleVerification: z
+          .string()
+          .trim()
+          .max(256)
+          .regex(
+            /^[a-zA-Z0-9_-]*$/,
+            "Ingresa solo el código de verificación de Google.",
+          )
+          .optional(),
         heroTitle: z.string().trim().min(1).max(150),
         heroSubtitle: z.string().trim().max(300),
         heroImage: z

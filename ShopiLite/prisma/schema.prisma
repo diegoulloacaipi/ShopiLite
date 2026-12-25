@@ -101,29 +101,33 @@ model Counter {
 }
 
 model StoreSettings {
-  id             String @id
-  name           String @default("ShopiLite")
-  heroTitle      String
-  heroSubtitle   String
-  heroImage      String @default("")
-  heroFont       String @default("editorial")
-  sliderSeconds  Int    @default(6)
-  transitionMs   Int    @default(500)
-  transitionType String @default("fade")
-  address        String @default("")
-  phone          String @default("")
-  taxiPhone      String @default("")
-  email          String @default("")
-  mapUrl         String @default("")
-  mapEmbed       String @default("")
-  footer         Json?
-  storePrimary   String @default("#185b48")
-  storeDark      String @default("#152b26")
-  storeAccent    String @default("#b8e6cf")
-  logo           String @default("")
-  primaryColor   String @default("#185b48")
-  sidebarColor   String @default("#152b26")
-  accentColor    String @default("#b8e6cf")
+  id                 String @id
+  name               String @default("ShopiLite")
+  heroTitle          String
+  heroSubtitle       String
+  heroImage          String @default("")
+  heroFont           String @default("editorial")
+  seoCity            String @default("Puerto Montt")
+  seoTitle           String @default("")
+  seoDescription     String @default("")
+  googleVerification String @default("")
+  sliderSeconds      Int    @default(6)
+  transitionMs       Int    @default(500)
+  transitionType     String @default("fade")
+  address            String @default("")
+  phone              String @default("")
+  taxiPhone          String @default("")
+  email              String @default("")
+  mapUrl             String @default("")
+  mapEmbed           String @default("")
+  footer             Json?
+  storePrimary       String @default("#185b48")
+  storeDark          String @default("#152b26")
+  storeAccent        String @default("#b8e6cf")
+  logo               String @default("")
+  primaryColor       String @default("#185b48")
+  sidebarColor       String @default("#152b26")
+  accentColor        String @default("#b8e6cf")
 }
 
 model HomeSlide {

@@ -1,3 +1,4 @@
+import { canIndex, siteOrigin } from "@/lib/seo";
 import { readFooter } from "@/lib/footer";
 import { storefront } from "@/lib/storefront";
 import { palettes } from "@/lib/theme";
@@ -31,10 +32,16 @@ export default async function Page() {
         </p>
       </div>
       <StoreSettings
+        indexable={canIndex()}
+        site={siteOrigin()}
         products={products}
         initial={{
           ...storefront(s),
           footer: readFooter(s?.footer, s?.storeDark),
+          seoCity: s?.seoCity || "Puerto Montt",
+          seoTitle: s?.seoTitle || "",
+          seoDescription: s?.seoDescription || "",
+          googleVerification: s?.googleVerification || "",
           slides,
           logo: s?.logo || "",
           primaryColor: s?.primaryColor ?? palettes.Bosque.primaryColor,

@@ -1,18 +1,15 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { cache } from "react";
-import { prisma } from "@/lib/prisma";
+import { getSettings, siteOrigin } from "@/lib/seo";
 import { BrandProvider } from "@/components/brand";
 export const dynamic = "force-dynamic";
-const settings = cache(() =>
-  prisma.storeSettings.findUnique({ where: { id: "main" } }),
-);
 export async function generateMetadata(): Promise<Metadata> {
-  const s = await settings();
+  const s = await getSettings();
   return {
+    metadataBase: new URL(siteOrigin()),
+    robots: { index: false, follow: false },
     icons: s?.logo ? { icon: s.logo } : undefined,
     title: (s?.name || "ShopiLite") + " | Tienda online",
-    description: "Comercio electrónico simple y moderno.",
   };
 }
 export default async function RootLayout({
@@ -20,7 +17,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const s = await settings();
+  const s = await getSettings();
   return (
     <html lang="es-CL">
       <body>

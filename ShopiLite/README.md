@@ -133,3 +133,14 @@ Esta es una base MVP de desarrollo local, no una solución comercial certificada
 - Para PostgreSQL: cambia provider de sqlite a postgresql, ajusta DATABASE_URL, genera migraciones nuevas específicas del motor, ejecuta prisma migrate deploy y migra los datos de forma controlada. El esquema utiliza tipos compatibles, pero la migración y las pruebas correspondientes no se ejecutaron aquí.
 - Usa almacenamiento de imágenes persistente adecuado para despliegue; /public/uploads está diseñado principalmente para ejecución local.
 - Añade protección antiabuso distribuida, gestión de usuarios/roles y MFA, monitoreo, conciliación/reembolsos, cola de alertas, reservas de inventario y políticas de privacidad/venta/entrega acordes al negocio. Certifica las pasarelas antes de habilitar pagos reales.
+
+## 8. SEO y publicación
+
+La portada y las fichas activas generan títulos, descripciones, enlaces canónicos, vistas previas sociales y datos estructurados. El archivo `/sitemap.xml` se consulta dinámicamente. Los precios de oferta y el stock se obtienen del catálogo al servir la ficha.
+
+1. Configura `APP_URL` con el origen HTTPS definitivo antes de iniciar el servidor de producción. El modo de desarrollo, localhost y los dominios temporales de Codespaces quedan fuera del índice.
+2. En **Administración → Tienda → SEO y buscadores**, confirma la ciudad. Deja vacíos el título y la descripción para usar los textos automáticos, o personalízalos.
+3. Añade el sitio a [Google Search Console](https://search.google.com/search-console/). Para verificar por etiqueta HTML, elige una propiedad de prefijo de URL, guarda únicamente el valor del atributo `content` en el panel y pulsa Verificar en Google. Para una propiedad de dominio utiliza la verificación DNS.
+4. Tras verificar el sitio, envía `sitemap.xml` una vez. Comprueba una ficha en la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results). Las nuevas fichas activas se incorporan automáticamente al mapa. Google decide cuándo rastrear e indexar cada URL.
+
+El atributo `noindex` no restringe el acceso a información. Conserva las protecciones de acceso del panel y mantén los entornos de prueba en privado.

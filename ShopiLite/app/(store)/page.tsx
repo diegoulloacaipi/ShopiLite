@@ -1,3 +1,5 @@
+import { getSettings, homeSeo } from "@/lib/seo";
+import StructuredData from "@/components/structured-data";
 import Watermark from "@/components/watermark";
 import { pricing, chileDay } from "@/lib/pricing";
 import Image from "next/image";
@@ -6,6 +8,9 @@ import { storefront, fonts } from "@/lib/storefront";
 import { prisma } from "@/lib/prisma";
 import StoreHome from "@/components/store-home";
 import { imageUrls } from "@/lib/format";
+export async function generateMetadata() {
+  return homeSeo(await getSettings()).meta;
+}
 export default async function Home() {
   const [products, settings, sales] = await Promise.all([
     prisma.product.findMany({
@@ -13,7 +18,7 @@ export default async function Home() {
       include: { slide: true },
       orderBy: { createdAt: "asc" },
     }),
-    prisma.storeSettings.findUnique({ where: { id: "main" } }),
+    getSettings(),
     prisma.orderItem.groupBy({
       by: ["productId"],
       where: {
@@ -33,6 +38,7 @@ export default async function Home() {
   const day = chileDay();
   return (
     <main>
+      <StructuredData data={homeSeo(settings).schema} />
       <section
         className={`store-welcome relative isolate overflow-hidden text-white ${custom ? "grid min-h-[55svh] place-items-center text-center" : "!bg-none !bg-[var(--shop-dark)] md:grid md:min-h-[clamp(420px,40vw,760px)] md:items-center"}`}
       >
