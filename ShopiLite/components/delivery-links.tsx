@@ -4,9 +4,19 @@ import type { Order } from "@prisma/client";
 export default function DeliveryLinks({
   order: o,
 }: {
-  order: Pick<Order, "shippingAddress" | "shippingCity" | "customerPhone">;
+  order: Pick<
+    Order,
+    | "shippingAddress"
+    | "shippingCity"
+    | "customerPhone"
+    | "shippingLat"
+    | "shippingLng"
+  >;
 }) {
-  const address = [o.shippingAddress, o.shippingCity, "Chile"].join(", ");
+  const address =
+    o.shippingLat != null && o.shippingLng != null
+      ? [o.shippingLat, o.shippingLng].join(",")
+      : [o.shippingAddress, o.shippingCity, "Chile"].join(", ");
   const digits = o.customerPhone.replace(/\D/g, "");
   const phone = digits.length === 9 ? "56" + digits : digits;
   return (

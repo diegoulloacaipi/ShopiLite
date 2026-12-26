@@ -42,6 +42,7 @@ export async function salesReport(filters: ReportFilters) {
       id: true,
       orderNumber: true,
       totalAmount: true,
+      shippingFee: true,
       paidAt: true,
       createdAt: true,
       status: true,
@@ -85,6 +86,7 @@ export async function salesReport(filters: ReportFilters) {
   >();
   const byGateway = new Map<string, { amount: number; count: number }>();
   let amount = 0,
+    shipping = 0,
     count = 0,
     units = 0,
     discount = 0,
@@ -99,6 +101,7 @@ export async function salesReport(filters: ReportFilters) {
     }
     if (included) {
       amount += o.totalAmount;
+      shipping += o.shippingFee;
       count++;
       const bucket = timeline.get(o.day.slice(0, monthly ? 7 : 10))!;
       bucket.amount += o.totalAmount;
@@ -135,6 +138,7 @@ export async function salesReport(filters: ReportFilters) {
       status: o.status,
       method: gatewayLabels[o.paymentGateway],
       total: o.totalAmount,
+      shippingFee: o.shippingFee,
       saving,
       included,
     };
@@ -169,6 +173,7 @@ export async function salesReport(filters: ReportFilters) {
     cancelled,
     cancelledValue,
     average,
+    shipping,
   };
 }
 export type Report = NonNullable<Awaited<ReturnType<typeof salesReport>>>;
@@ -186,6 +191,7 @@ export function reportTables(r: Report) {
         "Descuentos CLP",
         "Canceladas",
         "Valor cancelado CLP",
+        "Despachos incluidos CLP",
       ],
       [
         r.start,
@@ -198,6 +204,7 @@ export function reportTables(r: Report) {
         r.discount,
         r.cancelled,
         r.cancelledValue,
+        r.shipping,
       ],
     ],
     ventas: [
@@ -221,6 +228,7 @@ export function reportTables(r: Report) {
         "Importe CLP",
         "Descuento contabilizado CLP",
         "Venta contabilizada CLP",
+        "Despacho CLP",
       ],
       ...r.history.map((o) => [
         o.number,
@@ -230,6 +238,7 @@ export function reportTables(r: Report) {
         o.total,
         o.saving,
         o.included ? o.total : 0,
+        o.shippingFee,
       ]),
     ],
   };

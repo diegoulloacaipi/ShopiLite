@@ -1,4 +1,5 @@
 "use client";
+import { uploadImage } from "./upload-image";
 import { Discounts, ScheduleLabel } from "./discounts";
 import type { Schedule } from "@/lib/pricing";
 import { suggestedCategories } from "@/lib/categories";
@@ -158,9 +159,7 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
     setBusy(true);
     setError("");
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const r = await api<{ url: string }>("/api/upload", "POST", form);
+      const r = await uploadImage(file, "product");
       setDraft((d) => ({ ...d, images: [...d.images, r.url] }));
     } catch (e) {
       setError(errorText(e));
@@ -447,6 +446,9 @@ export default function ProductsAdmin({ initial }: { initial: Product[] }) {
                     }}
                   />
                 </label>
+                <p className="muted mt-2">
+                  Hasta 5 MB por imagen. Se guarda en WebP.
+                </p>
               </div>
               <button className="btn-primary w-full" disabled={busy}>
                 {busy ? "Guardando…" : "Guardar producto"}

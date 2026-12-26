@@ -1,3 +1,4 @@
+import { pointSchema } from "./delivery";
 import { chileanMobile } from "./mobile";
 import { z } from "zod";
 const text = (max: number) =>
@@ -47,6 +48,9 @@ export const quickProductSchema = z
   })
   .strict();
 export const checkoutSchema = z.object({
+  deliveryQuoteId: z.string().uuid().optional(),
+  destination: pointSchema.optional(),
+  sector: z.string().trim().max(60).optional(),
   expectedTotal: z.number().int().positive().optional(),
   customerName: text(150),
   customerEmail: z.string().trim().email().max(254),

@@ -86,7 +86,7 @@ app/
     (protected)/             Dashboard, productos, órdenes, pagos y tienda
   api/
     products/                CRUD y edición rápida (escritura protegida)
-    upload/                  Imagen local PNG/JPEG/WebP, máximo 5 MB
+    upload/                  PNG/JPEG/WebP hasta 5 MB, almacenamiento en WebP
     orders/                  Alta pública, gestión protegida y resolver stock
     admin/                   Sesión, alertas, configuración
     payments/                Webpay, Mercado Pago y simulación
@@ -139,8 +139,34 @@ Esta es una base MVP de desarrollo local, no una solución comercial certificada
 La portada y las fichas activas generan títulos, descripciones, enlaces canónicos, vistas previas sociales y datos estructurados. El archivo `/sitemap.xml` se consulta dinámicamente. Los precios de oferta y el stock se obtienen del catálogo al servir la ficha.
 
 1. Configura `APP_URL` con el origen HTTPS definitivo antes de iniciar el servidor de producción. El modo de desarrollo, localhost y los dominios temporales de Codespaces quedan fuera del índice.
-2. En **Administración → Tienda → SEO y buscadores**, confirma la ciudad. Deja vacíos el título y la descripción para usar los textos automáticos, o personalízalos.
+2. En **Administración → Configuraciones → SEO y buscadores**, confirma la ciudad. Deja vacíos el título y la descripción para usar los textos automáticos, o personalízalos.
 3. Añade el sitio a [Google Search Console](https://search.google.com/search-console/). Para verificar por etiqueta HTML, elige una propiedad de prefijo de URL, guarda únicamente el valor del atributo `content` en el panel y pulsa Verificar en Google. Para una propiedad de dominio utiliza la verificación DNS.
 4. Tras verificar el sitio, envía `sitemap.xml` una vez. Comprueba una ficha en la [prueba de resultados enriquecidos](https://search.google.com/test/rich-results). Las nuevas fichas activas se incorporan automáticamente al mapa. Google decide cuándo rastrear e indexar cada URL.
 
 El atributo `noindex` no restringe el acceso a información. Conserva las protecciones de acceso del panel y mantén los entornos de prueba en privado.
+
+## 9. Reparto por distancia
+
+El cálculo está desactivado por defecto. Mientras esté desactivado el despacho sigue incluido. Al actualizar una instalación SQLite, respalda la base, ejecuta `npx prisma db push` y regenera el cliente con `npx prisma generate`.
+
+1. En **Administración → Configuraciones → Reparto por distancia**, ingresa la latitud y longitud del punto fijo de salida, los radios en km y los precios en CLP. Configura un límite de cobertura para evitar aceptar destinos a cualquier distancia. Activa las tarifas y guarda.
+2. En el checkout, escribe la dirección y marca la entrega en el mapa o pulsa **Usar mi ubicación** (requiere permiso y HTTPS o localhost). Revisa el punto rojo y pulsa **Calcular despacho**. La tienda aparece en verde y su ubicación es pública.
+3. El servidor calcula la distancia en línea recta desde la tienda. Cada límite está incluido en su tramo. La cotización dura 15 minutos y se invalida si cambia el punto, la dirección o la configuración. El pedido conserva las coordenadas para **Ruta**. Verifica las discrepancias antes de despachar, ya que el mapa no valida la dirección escrita ni el país.
+
+Leaflet usa [mapas de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) sin clave. Las solicitudes de mapas revelan al proveedor la zona consultada. Revisa su política de uso antes de publicar. Para probar las tarifas ejecuta `node --require tsx/cjs scripts/delivery.test.ts`.
+
+### Sectores y planificador
+
+En **Administración → Configuraciones → Reparto por distancia → Sectores de reparto**, elige un nombre y marca los vértices del perímetro en orden. Pulsa **Guardar reparto**. Los nombres iniciales son una propuesta para Puerto Montt y no tienen límites predefinidos. Usa contornos simples sin cruces. Puedes deshacer puntos, borrar el contorno, renombrar, agregar o eliminar sectores.
+
+Con tarifas activas, el cliente elige un sector. Si el mapa identifica uno o más polígonos, la selección debe coincidir con uno de ellos. Fuera de los polígonos se permite Otros o un sector sin delimitar. Los casos ambiguos o sin límites requieren revisión. El sector no cambia la tarifa por radio ni sustituye la comprobación de la dirección escrita.
+
+**Administración → Reparto** agrupa los pedidos pagados, en preparación y enviados según los límites actuales. Permite filtrar por fecha de creación en Chile, sector y estado, imprimir la selección y confirmar entregas de pedidos enviados. Si falta un sector y no hay un único polígono aplicable, se busca un nombre de sector en la dirección de Puerto Montt. Estas sugerencias necesitan revisión. Las paradas se ordenan por vecino más cercano desde la tienda en cada grupo. Sin coordenadas quedan al final y el enlace de ruta usa la dirección escrita.
+
+### Modo reparto
+
+Desde **Administración → Reparto → Modo reparto** se abre una vista móvil sin navegación lateral. Conserva el sector y la fecha del planificador y muestra solo pedidos enviados, pagados y sin problemas de stock. El botón **Salir** vuelve al planificador. La vista utiliza la sesión administrativa y no crea un perfil con permisos restringidos.
+
+Confirma la recepción para registrar la entrega y avanzar. **Dejar para después** mueve la parada al final de la lista actual. El contador y los aplazamientos pertenecen al recorrido en pantalla y se reinician al recargar o cambiar de sector. Las entregas reales confirmadas quedan guardadas.
+
+**Practicar con pedidos de prueba** muestra los pedidos enviados con pago simulado. En esta vista se ocultan los enlaces de contacto y navegación y las confirmaciones no modifican pedidos.

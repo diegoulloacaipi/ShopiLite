@@ -1,4 +1,5 @@
 "use client";
+import { uploadImage } from "./upload-image";
 import { fonts, transitions, type storefront } from "@/lib/storefront";
 import type { FooterSettings } from "@/lib/footer";
 import FooterEditor from "./footer-editor";
@@ -11,11 +12,7 @@ import Link from "next/link";
 export default function StoreSettings({
   initial,
   products,
-  site,
-  indexable,
 }: {
-  site: string;
-  indexable: boolean;
   products: {
     id: string;
     title: string;
@@ -31,10 +28,6 @@ export default function StoreSettings({
     sidebarColor: string;
     accentColor: string;
     name: string;
-    seoCity: string;
-    seoTitle: string;
-    seoDescription: string;
-    googleVerification: string;
     heroTitle: string;
     heroSubtitle: string;
     heroImage: string;
@@ -144,12 +137,9 @@ export default function StoreSettings({
                 setError("");
                 setBusy(true);
                 try {
-                  const f = new FormData();
-                  f.append("file", file);
-                  const r = await api<{ url: string }>(
-                    "/api/upload",
-                    "POST",
-                    f,
+                  const r = await uploadImage(
+                    file,
+                    key === "logo" ? "logo" : "background",
                   );
                   setData((d) => ({ ...d, [key]: r.url }));
                 } catch (e) {
@@ -173,8 +163,9 @@ export default function StoreSettings({
         </div>
       ))}
       <p className="muted">
-        PNG, JPG o WebP de hasta 5 MB. Usa un logo cuadrado para la tienda, el
-        panel y el icono de la pestaña. Se publica al guardar.
+        PNG, JPG o WebP de hasta 5 MB. Se guardan en WebP. Usa un logo cuadrado
+        para la tienda, el panel y el icono de la pestaña. Se publica al
+        guardar.
       </p>
       <fieldset disabled={busy} className="space-y-3 border-t pt-4">
         <legend className="font-semibold">Slider de portada</legend>
@@ -358,91 +349,6 @@ export default function StoreSettings({
             />
           </label>
         ))}
-      </fieldset>
-      <fieldset className="min-w-0 space-y-3 border-t pt-4">
-        <legend className="font-semibold">SEO y buscadores</legend>
-        <p className="muted">
-          Las fichas se generan con el nombre, la descripción, las fotos, el
-          precio y el stock de cada producto.
-        </p>
-        <p
-          className={
-            indexable
-              ? "success"
-              : "rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
-          }
-        >
-          {indexable
-            ? "La tienda permite la indexación."
-            : "Indexación desactivada en este entorno. Se activa en producción con un dominio HTTPS propio en APP_URL."}
-        </p>
-        <label className="block">
-          <span className="label">Ciudad de la tienda</span>
-          <input
-            className="field"
-            required
-            maxLength={80}
-            value={data.seoCity}
-            onChange={(e) => setData({ ...data, seoCity: e.target.value })}
-          />
-        </label>
-        <label className="block">
-          <span className="label">Título de la portada en buscadores</span>
-          <input
-            className="field"
-            placeholder="Automático según la tienda y la ciudad"
-            maxLength={100}
-            value={data.seoTitle}
-            onChange={(e) => setData({ ...data, seoTitle: e.target.value })}
-          />
-        </label>
-        <label className="block">
-          <span className="label">Descripción de la portada en buscadores</span>
-          <textarea
-            rows={3}
-            className="field"
-            placeholder="Deja este campo vacío para generarla automáticamente"
-            maxLength={200}
-            value={data.seoDescription}
-            onChange={(e) =>
-              setData({ ...data, seoDescription: e.target.value })
-            }
-          />
-        </label>
-        <label className="block">
-          <span className="label">
-            Código de Google Search Console (opcional)
-          </span>
-          <input
-            className="field"
-            placeholder="Solo el valor de content de la etiqueta HTML"
-            maxLength={256}
-            value={data.googleVerification}
-            onChange={(e) =>
-              setData({ ...data, googleVerification: e.target.value })
-            }
-          />
-        </label>
-        <p className="muted">
-          En{" "}
-          <a
-            href="https://search.google.com/search-console/"
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            Search Console
-          </a>
-          , verifica la propiedad del sitio y envía el mapa una vez publicado.
-        </p>
-        <a
-          className="block break-all text-sm text-pine underline"
-          href="/sitemap.xml"
-          target="_blank"
-          rel="noreferrer"
-        >
-          {site}/sitemap.xml
-        </a>
       </fieldset>
       <FooterEditor
         footer={data.footer}

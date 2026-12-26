@@ -56,6 +56,12 @@ model Order {
   paymentTransactionId String?        @unique
   paymentReference     String?        @unique
   totalAmount          Int
+  shippingFee          Int            @default(0)
+  shippingZone         String?
+  shippingLat          Float?
+  shippingLng          Float?
+  shippingSector       String?
+  sectorVerified       Boolean        @default(false)
   customerName         String
   customerEmail        String
   customerPhone        String
@@ -121,6 +127,7 @@ model StoreSettings {
   mapUrl             String @default("")
   mapEmbed           String @default("")
   footer             Json?
+  delivery           Json?
   storePrimary       String @default("#185b48")
   storeDark          String @default("#152b26")
   storeAccent        String @default("#b8e6cf")
@@ -135,4 +142,13 @@ model HomeSlide {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   headline  String
   position  Int
+}
+
+model DeliveryQuote {
+  id          String   @id @default(uuid())
+  fingerprint String
+  distanceKm  Float
+  expiresAt   DateTime
+
+  @@index([expiresAt])
 }

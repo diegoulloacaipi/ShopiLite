@@ -1,4 +1,5 @@
 import { chileanMobile } from "@/lib/mobile";
+import { deliverySchema } from "@/lib/delivery";
 import { footerSchema } from "@/lib/footer";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -74,18 +75,6 @@ export async function PUT(req: Request) {
         sidebarColor: color,
         accentColor: color,
         name: z.string().trim().min(1).max(80),
-        seoCity: z.string().trim().min(1).max(80).optional(),
-        seoTitle: z.string().trim().max(100).optional(),
-        seoDescription: z.string().trim().max(200).optional(),
-        googleVerification: z
-          .string()
-          .trim()
-          .max(256)
-          .regex(
-            /^[a-zA-Z0-9_-]*$/,
-            "Ingresa solo el código de verificación de Google.",
-          )
-          .optional(),
         heroTitle: z.string().trim().min(1).max(150),
         heroSubtitle: z.string().trim().max(300),
         heroImage: z
@@ -119,6 +108,44 @@ export async function PUT(req: Request) {
         create: { id: "main", ...data },
         update: data,
       });
+    });
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const configuration = z.union([
+  z.object({ delivery: deliverySchema }).strict(),
+  z
+    .object({
+      seoCity: z.string().trim().min(1).max(80),
+      seoTitle: z.string().trim().max(100),
+      seoDescription: z.string().trim().max(200),
+      googleVerification: z
+        .string()
+        .trim()
+        .max(256)
+        .regex(
+          /^[a-zA-Z0-9_-]*$/,
+          "Ingresa solo el código de verificación de Google.",
+        ),
+    })
+    .strict(),
+]);
+export async function PATCH(req: Request) {
+  try {
+    await adminGuard(req, true);
+    const data = configuration.parse(await req.json());
+    await prisma.storeSettings.upsert({
+      where: { id: "main" },
+      create: {
+        id: "main",
+        heroTitle: "Bienvenido a nuestra tienda",
+        heroSubtitle: "",
+        ...data,
+      },
+      update: data,
     });
     return NextResponse.json({ ok: true });
   } catch (e) {

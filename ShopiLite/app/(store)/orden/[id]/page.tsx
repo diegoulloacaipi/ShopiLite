@@ -51,6 +51,12 @@ export default async function Page({
               <b>{clp(i.quantity * i.priceSnapshot)}</b>
             </div>
           ))}
+          {o.shippingZone && (
+            <div className="flex flex-wrap justify-between gap-2 border-t px-3 py-3 text-sm">
+              <span>Despacho · {o.shippingZone}</span>
+              <strong>{o.shippingFee ? clp(o.shippingFee) : "Gratis"}</strong>
+            </div>
+          )}
           <div className="flex justify-between border-t pt-3 font-bold">
             <span>Total</span>
             <span>{clp(o.totalAmount)}</span>

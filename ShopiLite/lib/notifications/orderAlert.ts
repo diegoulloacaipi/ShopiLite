@@ -17,8 +17,8 @@ export async function orderAlert(order: FullOrder) {
         `<tr><td>${esc(i.titleSnapshot)}</td><td>${i.quantity}</td><td>${clp(i.priceSnapshot * i.quantity)}</td></tr>`,
     )
     .join("");
-  const summary = `Nueva orden ${order.orderNumber}\n${gatewayLabels[order.paymentGateway]} · ${clp(order.totalAmount)}\n${order.items.map((i) => i.quantity + " × " + i.titleSnapshot).join("\n")}\n${order.customerName} · ${order.customerEmail} · ${order.customerPhone}\n${order.shippingAddress}, ${order.shippingCity}\nNotas: ${order.shippingNotes || "Sin notas"}${order.inventoryIssue ? "\nATENCIÓN: stock insuficiente, gestionar manualmente." : ""}`;
-  const html = `<h1>Orden pagada ${esc(order.orderNumber)}</h1><p>${esc(gatewayLabels[order.paymentGateway])} · <b>${clp(order.totalAmount)}</b></p><table cellpadding="8"><thead><tr><th>Producto</th><th>Cantidad</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><h2>Despacho</h2><p>${esc(order.customerName)}<br>${esc(order.customerEmail)}<br>${esc(order.customerPhone)}<br>${esc(order.shippingAddress)}, ${esc(order.shippingCity)}<br>${esc(order.shippingNotes || "Sin notas")}</p>${order.inventoryIssue ? "<p><b>Atención: stock insuficiente, gestionar manualmente.</b></p>" : ""}`;
+  const summary = `Nueva orden ${order.orderNumber}\n${gatewayLabels[order.paymentGateway]} · ${clp(order.totalAmount)}\n${order.items.map((i) => i.quantity + " × " + i.titleSnapshot).join("\n")}\n${order.customerName} · ${order.customerEmail} · ${order.customerPhone}\n${order.shippingAddress}, ${order.shippingCity}\nDespacho: ${clp(order.shippingFee)}\nNotas: ${order.shippingNotes || "Sin notas"}${order.inventoryIssue ? "\nATENCIÓN: stock insuficiente, gestionar manualmente." : ""}`;
+  const html = `<h1>Orden pagada ${esc(order.orderNumber)}</h1><p>${esc(gatewayLabels[order.paymentGateway])} · <b>${clp(order.totalAmount)}</b></p><table cellpadding="8"><thead><tr><th>Producto</th><th>Cantidad</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><h2>Despacho · ${clp(order.shippingFee)}</h2><p>${esc(order.customerName)}<br>${esc(order.customerEmail)}<br>${esc(order.customerPhone)}<br>${esc(order.shippingAddress)}, ${esc(order.shippingCity)}<br>${esc(order.shippingNotes || "Sin notas")}</p>${order.inventoryIssue ? "<p><b>Atención: stock insuficiente, gestionar manualmente.</b></p>" : ""}`;
   const jobs: Promise<unknown>[] = [];
   if (process.env.SMTP_HOST && process.env.ADMIN_EMAIL) {
     const transporter = nodemailer.createTransport({
@@ -59,6 +59,8 @@ export async function orderAlert(order: FullOrder) {
                 name: order.customerName,
                 email: order.customerEmail,
                 phone: order.customerPhone,
+                fee: order.shippingFee,
+                zone: order.shippingZone,
                 address: order.shippingAddress,
                 city: order.shippingCity,
                 notes: order.shippingNotes,

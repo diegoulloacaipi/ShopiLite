@@ -46,7 +46,9 @@ export default async function Analytics({
     Math.max(1, parseInt(filters.page || "1", 10) || 1),
   );
   const stats = [
-    ["Ventas", clp(r.amount)],
+    ["Ventas con despacho", clp(r.amount)],
+    ["Despachos cobrados", clp(r.shipping)],
+    ["Venta de productos", clp(r.amount - r.shipping)],
     ["Órdenes con venta", r.count],
     ["Ticket promedio", clp(r.average)],
     ["Unidades vendidas", r.units],

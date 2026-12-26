@@ -34,6 +34,7 @@ export default async function Page({
     o.customerPhone,
     o.shippingAddress,
     o.shippingCity,
+    o.shippingSector,
     o.shippingNotes || "",
     ...o.items.map((i) => i.quantity + " × " + i.titleSnapshot),
   ]
@@ -116,6 +117,12 @@ export default async function Page({
               </tbody>
             </table>
           </div>
+          {o.shippingZone && (
+            <div className="flex flex-wrap justify-between gap-2 border-t px-3 py-3 text-sm">
+              <span>Despacho · {o.shippingZone}</span>
+              <strong>{o.shippingFee ? clp(o.shippingFee) : "Gratis"}</strong>
+            </div>
+          )}
           <div className="flex justify-between border-t p-5 text-lg font-bold">
             <span>Total</span>
             <span>{clp(o.totalAmount)}</span>
@@ -132,6 +139,12 @@ export default async function Page({
           <div className="my-5 border-t" />
           <p className="text-lg font-semibold">{o.shippingAddress}</p>
           <p>{o.shippingCity}</p>
+          {o.shippingSector && (
+            <p>
+              {o.shippingSector}
+              {!o.sectorVerified && " · Revisar ubicación"}
+            </p>
+          )}
           <p>Chile</p>
           <DeliveryLinks order={o} />
           <div className="mt-5 rounded-lg bg-sand p-3 text-sm">

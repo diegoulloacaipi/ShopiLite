@@ -8,8 +8,10 @@ import {
   LayoutDashboard,
   Package,
   ShoppingBag,
+  Truck,
   CreditCard,
   Store,
+  Settings,
   ExternalLink,
   LogOut,
   Bell,
@@ -32,8 +34,10 @@ const nav = [
   { href: "/admin/analitica", name: "Analítica", icon: ChartColumn },
   { href: "/admin/productos", name: "Productos", icon: Package },
   { href: "/admin/ordenes", name: "Órdenes", icon: ShoppingBag },
+  { href: "/admin/reparto", name: "Reparto", icon: Truck },
   { href: "/admin/pagos", name: "Pagos", icon: CreditCard },
   { href: "/admin/tienda", name: "Tienda", icon: Store },
+  { href: "/admin/configuraciones", name: "Configuraciones", icon: Settings },
 ];
 function Alerts() {
   const [alerts, setAlerts] = useState<Alert[]>([]),

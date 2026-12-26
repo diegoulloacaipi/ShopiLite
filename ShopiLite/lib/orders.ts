@@ -1,3 +1,4 @@
+import { redeemDelivery } from "./delivery-server";
 import { pricing, chileDay } from "@/lib/pricing";
 import { prisma } from "./prisma";
 import { HttpError } from "./http";
@@ -16,6 +17,7 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
       (quantities.get(item.productId) || 0) + item.quantity,
     );
   return prisma.$transaction(async (tx) => {
+    const delivery = await redeemDelivery(tx, input);
     const products = await tx.product.findMany({
       where: { id: { in: [...quantities.keys()] }, active: true },
     });
@@ -36,7 +38,7 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
     });
     const totalAmount = items.reduce(
       (sum, i) => sum + i.priceSnapshot * i.quantity,
-      0,
+      delivery.shippingFee,
     );
     if (totalAmount > 2147483647)
       throw new HttpError(400, "Monto excede el límite.");
@@ -53,10 +55,18 @@ export async function createOrder(input: z.infer<typeof checkoutSchema>) {
       create: { id: "orders", value: 1001 },
       update: { value: { increment: 1 } },
     });
-    const { items: _, expectedTotal, ...data } = input;
+    const {
+      items: _,
+      expectedTotal,
+      deliveryQuoteId,
+      destination,
+      sector,
+      ...data
+    } = input;
     return tx.order.create({
       data: {
         ...data,
+        ...delivery,
         orderNumber: "ORD-" + counter.value,
         totalAmount,
         items: { create: items },

@@ -26,6 +26,7 @@ export async function POST(req: Request) {
         id: order.id,
         orderNumber: order.orderNumber,
         totalAmount: order.totalAmount,
+        shippingFee: order.shippingFee,
       },
       { status: 201 },
     );

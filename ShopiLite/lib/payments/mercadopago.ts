@@ -20,13 +20,26 @@ export const mercadoPago: PaymentProvider = {
     const url = appUrl() + "/orden/" + order.id;
     const response = await new Preference(sdk).create({
       body: {
-        items: order.items.map((i) => ({
-          id: i.productId,
-          title: i.titleSnapshot,
-          quantity: i.quantity,
-          unit_price: i.priceSnapshot,
-          currency_id: "CLP",
-        })),
+        items: [
+          ...order.items.map((i) => ({
+            id: i.productId,
+            title: i.titleSnapshot,
+            quantity: i.quantity,
+            unit_price: i.priceSnapshot,
+            currency_id: "CLP",
+          })),
+          ...(order.shippingFee > 0
+            ? [
+                {
+                  id: "delivery",
+                  title: "Despacho",
+                  quantity: 1,
+                  unit_price: order.shippingFee,
+                  currency_id: "CLP",
+                },
+              ]
+            : []),
+        ],
         payer: { email: order.customerEmail },
         external_reference: order.id,
         back_urls: { success: url, pending: url, failure: url },

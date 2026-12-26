@@ -1,7 +1,11 @@
 "use client";
 import OfferBadge from "./offer-badge";
 import { subscriberInput } from "@/lib/mobile";
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { checkSector, otherSector, type Point } from "@/lib/delivery";
+const DeliveryMap = dynamic(() => import("./delivery-map"), { ssr: false });
+import type { Delivery } from "@/lib/delivery";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -25,7 +29,20 @@ const fields = [
   ["shippingAddress", "Dirección exacta", "street-address", "text"],
   ["shippingCity", "Ciudad", "address-level2", "text"],
 ] as const;
-export default function Checkout({ methods }: { methods: Method[] }) {
+type Quote = {
+  id: string;
+  shippingFee: number;
+  shippingZone: string;
+  distanceKm: number;
+  expiresAt: string;
+};
+export default function Checkout({
+  methods,
+  delivery,
+}: {
+  methods: Method[];
+  delivery: (Omit<Delivery, "enabled"> & Point) | null;
+}) {
   const { items, ready, refreshPrices } = useCart();
   const [method, setMethod] = useState<Method["id"]>(
       methods[0]?.id || "MANUAL_TEST",
@@ -41,12 +58,56 @@ export default function Checkout({ methods }: { methods: Method[] }) {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [orderId, setOrderId] = useState("");
-  const total = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const [destination, setDestination] = useState<Point | null>(null);
+  const [sector, setSector] = useState("");
+  const resultSector =
+    delivery && destination
+      ? checkSector(delivery.sectors, destination, sector)
+      : null;
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [deliveryError, setDeliveryError] = useState("");
+  useEffect(() => {
+    if (!quote || orderId) return;
+    const timer = setTimeout(
+      () => {
+        setQuote(null);
+        setDeliveryError(
+          "La cotización venció. Vuelve a calcular el despacho.",
+        );
+      },
+      Math.max(0, Date.parse(quote.expiresAt) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [quote, orderId]);
+  async function calculate() {
+    setChecking(true);
+    setDeliveryError("");
+    setError("");
+    setQuote(null);
+    try {
+      const result = await api<Quote>("/api/delivery", "POST", {
+        destination,
+        sector,
+        shippingAddress: data.shippingAddress,
+        shippingCity: data.shippingCity,
+      });
+      setQuote(result);
+    } catch (e) {
+      setDeliveryError(errorText(e));
+    } finally {
+      setChecking(false);
+    }
+  }
+  const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);
+  const total = subtotal + (quote?.shippingFee ?? 0);
+  const needsQuote = !!delivery && !quote;
   async function submit() {
+    if (needsQuote || checking || busy) return;
     setBusy(true);
     setError("");
+    let id = orderId;
     try {
-      let id = orderId;
       if (!id) {
         const order = await api<{ id: string; totalAmount: number }>(
           "/api/orders",
@@ -55,6 +116,9 @@ export default function Checkout({ methods }: { methods: Method[] }) {
             ...data,
             customerPhone: "+569" + data.customerPhone,
             expectedTotal: total,
+            destination: destination ?? undefined,
+            sector: delivery ? sector : undefined,
+            deliveryQuoteId: quote?.id,
             paymentGateway: method,
             items: items.map((i) => ({
               productId: i.id,
@@ -93,6 +157,7 @@ export default function Checkout({ methods }: { methods: Method[] }) {
         form.submit();
       } else window.location.assign(r.url);
     } catch (e) {
+      if (!id && delivery) setQuote(null);
       refreshPrices();
       setError(errorText(e));
       setBusy(false);
@@ -181,18 +246,131 @@ export default function Checkout({ methods }: { methods: Method[] }) {
                         k === "shippingAddress" ? "Calle y número" : undefined
                       }
                       required
-                      disabled={busy || !!orderId}
+                      disabled={
+                        busy ||
+                        !!orderId ||
+                        (checking &&
+                          (k === "shippingCity" || k === "shippingAddress"))
+                      }
                       autoComplete={auto}
                       type={type}
                       className="field"
                       value={data[k]}
-                      onChange={(e) =>
-                        setData({ ...data, [k]: e.target.value })
-                      }
+                      onChange={(e) => {
+                        if (k === "shippingAddress" || k === "shippingCity") {
+                          setDestination(null);
+                          setQuote(null);
+                          setDeliveryError("");
+                          setError("");
+                        }
+                        setData({ ...data, [k]: e.target.value });
+                      }}
                     />
                   )}
                 </label>
               ))}
+              {delivery && (
+                <div className="space-y-3 rounded-xl bg-sand p-4 sm:col-span-2">
+                  <p className="font-bold">Tarifa de reparto</p>
+                  <p className="text-sm">
+                    Hasta {delivery.freeKm} km gratis. Hasta {delivery.nearKm}{" "}
+                    km, {clp(delivery.nearFee)}. Más lejos,{" "}
+                    {clp(delivery.farFee)}.
+                    {delivery.maxKm !== null &&
+                      " Cobertura máxima de " + delivery.maxKm + " km."}
+                  </p>
+
+                  <label className="block">
+                    <span className="label">Sector de entrega</span>
+                    <select
+                      className="field"
+                      value={sector}
+                      disabled={busy || checking || !!orderId}
+                      onChange={(e) => {
+                        setSector(e.target.value);
+                        setQuote(null);
+                        setDeliveryError("");
+                        setError("");
+                      }}
+                    >
+                      <option value="">Selecciona tu sector</option>
+                      {[
+                        ...delivery.sectors.map((s) => s.name),
+                        otherSector,
+                      ].map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {resultSector && (
+                    <p
+                      aria-live="polite"
+                      className={
+                        sector && !resultSector.valid ? "error" : "muted"
+                      }
+                    >
+                      {resultSector.matches.length > 0 &&
+                        "Sector detectado · " +
+                          resultSector.matches.map((s) => s.name).join(" / ") +
+                          ". "}
+                      {!sector
+                        ? "Selecciona el sector correspondiente."
+                        : !resultSector.valid
+                          ? "El punto no coincide con el sector. Corrige la selección o mueve el punto."
+                          : !resultSector.verified
+                            ? "No pudimos verificar el sector de forma automática. Revisa la dirección y el punto."
+                            : ""}
+                    </p>
+                  )}
+                  <DeliveryMap
+                    lat={delivery.lat}
+                    lng={delivery.lng}
+                    disabled={busy || checking || !!orderId}
+                    point={destination}
+                    onChange={(point) => {
+                      setDestination(point);
+                      setQuote(null);
+                      setDeliveryError("");
+                      setError("");
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="btn-secondary w-full"
+
+                    onClick={calculate}
+                    disabled={
+                      busy ||
+                      checking ||
+                      !!orderId ||
+                      !resultSector?.valid ||
+                      !destination ||
+                      !data.shippingAddress.trim() ||
+                      !data.shippingCity.trim()
+                    }
+                  >
+                    {checking
+                      ? "Calculando despacho…"
+                      : quote
+                        ? "Recalcular despacho"
+                        : "Calcular despacho"}
+                  </button>
+                  <div aria-live="polite">
+                    {quote && (
+                      <p className="success">
+                        {quote.shippingZone} ·{" "}
+                        {quote.distanceKm.toLocaleString("es-CL")} km aprox. ·{" "}
+                        <b>
+                          {quote.shippingFee
+                            ? clp(quote.shippingFee)
+                            : "Despacho gratis"}
+                        </b>
+                      </p>
+                    )}
+                    {deliveryError && <p className="error">{deliveryError}</p>}
+                  </div>
+                </div>
+              )}
               <label className="sm:col-span-2">
                 <span className="label">Notas de despacho (opcional)</span>
                 <textarea
@@ -268,15 +446,23 @@ export default function Checkout({ methods }: { methods: Method[] }) {
           <div className="space-y-2 border-t pt-4">
             <div className="flex justify-between text-sm">
               <span>Subtotal</span>
-              <span>{clp(total)}</span>
+              <span>{clp(subtotal)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>Despacho</span>
-              <span>Incluido</span>
+              <span>
+                {!delivery
+                  ? "Incluido"
+                  : !quote
+                    ? "Por calcular"
+                    : quote.shippingFee
+                      ? clp(quote.shippingFee)
+                      : "Gratis"}
+              </span>
             </div>
             <div className="flex justify-between border-t pt-4 text-xl font-bold">
               <span>Total</span>
-              <span>{clp(total)}</span>
+              <span>{needsQuote ? "—" : clp(total)}</span>
             </div>
           </div>
           {error && (
@@ -285,15 +471,17 @@ export default function Checkout({ methods }: { methods: Method[] }) {
             </p>
           )}
           <button
-            disabled={busy || !methods.length}
+            disabled={busy || !methods.length || checking || needsQuote}
             type="submit"
             className="btn-primary mt-5 w-full py-3.5"
           >
-            {busy
-              ? "Procesando…"
-              : method === "MANUAL_TEST"
-                ? "Simular pago"
-                : "Continuar al pago"}
+            {needsQuote
+              ? "Calcula el despacho para continuar"
+              : busy
+                ? "Procesando…"
+                : method === "MANUAL_TEST"
+                  ? "Simular pago"
+                  : "Continuar al pago"}
             <ArrowRight size={18} />
           </button>
           <p className="muted mt-3 flex items-center justify-center gap-2 text-xs">
